@@ -45,6 +45,7 @@ jobs:
 
       - name: Build LRTactical
         run: |
+          set -o pipefail
           chmod +x gradlew
           ./gradlew build --no-daemon --stacktrace 2>&1 | tee build.log
 

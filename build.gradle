@@ -18,6 +18,7 @@ loom {
 repositories {
     maven { url 'https://jitpack.io'; content { includeGroup "com.github.FiguraMC.luaj" } }
     maven { name = "Modrinth"; url "https://api.modrinth.com/maven" }
+    maven { name = "Fuzs Mod Resources"; url = "https://raw.githubusercontent.com/Fuzss/modresources/main/maven/" }
     mavenCentral()
     flatDir { dir 'libs' }
 }
