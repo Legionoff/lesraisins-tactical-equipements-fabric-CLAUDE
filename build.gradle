@@ -1,0 +1,53 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.17-SNAPSHOT'
+}
+
+version = project.mod_version
+group = project.maven_group
+
+base {
+    archivesName = "${archives_base_name}-mc${minecraft_version}"
+}
+
+loom {
+    mods {
+        lrtactical { sourceSet sourceSets.main }
+    }
+}
+
+repositories {
+    maven { url 'https://jitpack.io'; content { includeGroup "com.github.FiguraMC.luaj" } }
+    maven { name = "Modrinth"; url "https://api.modrinth.com/maven" }
+    mavenCentral()
+    flatDir { dir 'libs' }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+
+    // TaCZ Refabricated Unofficial 26.3 (the jar is placed in libs/ by the CI workflow or by hand).
+    // It is compile-only: at runtime the player installs TaCZ as a separate mod.
+    compileOnly fileTree(dir: 'libs', include: ['tacz-*.jar'])
+
+    // TaCZ's own jar-in-jar libraries, needed on the compile classpath.
+    compileOnly "com.maydaymemory:mae:1.1.4"
+    compileOnly 'org.apache.commons:commons-math3:3.6.1'
+    compileOnly 'com.github.FiguraMC.luaj:luaj-core:3.0.8-figura'
+    compileOnly 'com.github.FiguraMC.luaj:luaj-jse:3.0.8-figura'
+    compileOnly 'org.apache.bcel:bcel:6.6.1'
+    compileOnly "fuzs.forgeconfigapiport:forgeconfigapiport-fabric:26.3.0"
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+    options.encoding = 'UTF-8'
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("fabric.mod.json") { expand "version": project.version }
+}

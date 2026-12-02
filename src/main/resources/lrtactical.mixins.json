@@ -2,16 +2,16 @@
   "required": true,
   "minVersion": "0.8",
   "package": "me.xjqsh.lrtactical.mixin",
-  "compatibilityLevel": "JAVA_21",
-  "mixins": [
-    "common.AnvilMenuMixin",
-    "common.LivingEntityMixin",
-    "common.PlayerMixin"
-  ],
+  "compatibilityLevel": "JAVA_17",
+  "mixinextras": {
+    "minVersion": "0.5.0"
+  },
+  "_comment": "LRTactical (unofficial 26.2 port) mixins. Kept separate from tacz.*.mixins.json because those are bound to the cn.sh1rocu.tacz.mixin package.",
+  "mixins": [],
   "client": [
-    "client.CreativePackFiltersMixin",
-    "client.GameRendererMixin", "client.GunSmithTableScreenMixin", "client.MinecraftMixin",
-    "client.PlayerAnimatorAssetManagerMixin", "client.PlayerModelMixin"
+    "client.GuiGraphicsExtractorMixin",
+    "client.SoundInstanceVolumeMixin",
+    "client.MinecraftUseRestartMixin"
   ],
   "injectors": {
     "defaultRequire": 1

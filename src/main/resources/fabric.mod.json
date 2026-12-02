@@ -2,17 +2,13 @@
   "schemaVersion": 1,
   "id": "lrtactical",
   "version": "${version}",
-  "name": "LesRaisins Tactical Equipments",
-  "description": "An addon for TaCZ with tactical equipment, melee weapons and consumables.",
+  "name": "LesRaisins Tactical Equipments (Fabric 26.3)",
+  "description": "Melee weapons, grenades and medical consumables for TaCZ. Unofficial Fabric 26.3 port of LRTactical 0.4.4.",
   "authors": [
-    "LesRaisins Studio"
+    "LesRaisins",
+    "Shihyeon",
+    "Legionoff"
   ],
-  "contributors": [
-    "Shihyeon (Fabric port)"
-  ],
-  "contact": {
-    "sources": "https://github.com/LesRaisins-Studios/LesRaisins-Tactical-Equipements"
-  },
   "license": "GPL-3.0-only",
   "environment": "*",
   "entrypoints": {
@@ -21,61 +17,22 @@
     ],
     "client": [
       "kr.shihyeon.mods.lrtactical.LrTacticalFabricClient"
-    ],
-    "modmenu": [
-      "kr.shihyeon.mods.lrtactical.compat.modmenu.ModMenuApiImpl"
-    ],
-    "jei_mod_plugin": [
-      "me.xjqsh.lrtactical.compat.jei.LrJeiPlugin"
     ]
   },
   "mixins": [
-    "lrtactical.mixins.json",
-    "lrtactical.fabric.mixins.json"
+    "lrtactical.mixins.json"
   ],
-  "accessWidener": "lrtactical.accesswidener",
   "depends": {
-    "fabricloader": ">=${fabric_loader_version}",
+    "fabricloader": ">=0.19.5",
     "fabric-api": "*",
-    "minecraft": "${minecraft_version}",
-    "forgeconfigapiport": "*",
-    "tacz": ">=1.0.0-neo1.2.0"
-  },
-  "suggests": {
-    "playeranimator": ">=2.0.1",
-    "cloth-config": "*"
+    "minecraft": "26.3",
+    "java": ">=25",
+    "tacz": "*"
   },
   "custom": {
     "loom:injected_interfaces": {
-      "net/minecraft/class_1297": [
-        "kr/shihyeon/mods/lrtactical/neoforged/neoforge/attachment/IAttachmentHolder"
-      ],
-      "net/minecraft/class_1792": [
-        "kr/shihyeon/mods/lrtactical/neoforged/neoforge/common/extensions/IItemExtension"
-      ],
-      "net/minecraft/class_1792$class_1793": [
-        "kr/shihyeon/mods/lrtactical/neoforged/neoforge/common/extensions/IItemPropertiesExtension"
-      ],
-      "net/minecraft/class_1799": [
-        "kr/shihyeon/mods/lrtactical/neoforged/neoforge/common/extensions/IItemStackExtension"
-      ],
-      "net/minecraft/class_2248": [
-        "kr/shihyeon/mods/lrtactical/neoforged/neoforge/common/extensions/IBlockExtension"
-      ],
-      "net/minecraft/class_1291": [
-        "kr/shihyeon/mods/lrtactical/neoforged/neoforge/common/extensions/IMobEffectExtension"
-      ],
-      "net/minecraft/class_1761$class_7913": [
-        "kr/shihyeon/mods/lrtactical/neoforged/neoforge/common/extensions/ICreativeModeTabBuilderExtension"
-      ],
-      "net/minecraft/class_304": [
-        "kr/shihyeon/mods/lrtactical/neoforged/neoforge/client/extensions/IKeyMappingExtension"
-      ],
-      "net/minecraft/class_1299$class_1300": [
-        "kr/shihyeon/mods/lrtactical/neoforged/neoforge/common/extensions/IEntityTypeBuilderExtension<TT;>"
-      ],
-      "net/minecraft/class_4174$class_4175": [
-        "kr/shihyeon/mods/lrtactical/neoforged/neoforge/common/extensions/IFoodPropertiesBuilderExtension"
+      "net/minecraft/world/entity/LivingEntity": [
+        "cn/sh1rocu/tacz/api/mixin/ItemHandlerCapability"
       ]
     }
   }

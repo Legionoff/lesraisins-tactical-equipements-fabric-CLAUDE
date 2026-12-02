@@ -11,7 +11,11 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
-// 爆炸类投掷物属性配置
+/**
+ * 爆炸类投掷物的配置，对应数据包里 {@code "type": "lrtactical:explode"} 的 {@code data} 段。
+ *
+ * <p>纯 Gson POJO，与上游逐字对应。
+ */
 public class ExplodeThrowableData extends ThrowableData {
     @SerializedName("explode")
     private ExplodeData explode = new ExplodeData();
@@ -24,10 +28,9 @@ public class ExplodeThrowableData extends ThrowableData {
     @Override
     public List<TooltipLine> getTooltipLines() {
         List<TooltipLine> lines = super.getTooltipLines();
-        ExplodeData explode = getExplode();
-        lines.add(TooltipLine.normal(Component.translatable("tooltip.lrtactical.throwable.explode.line",
-                TooltipUtil.format((float) explode.getDamage()),
-                TooltipUtil.format(explode.getRadius()))));
+        lines.add(TooltipLine.normal(Component.translatable(
+                "tooltip.lrtactical.throwable.explode.line",
+                TooltipUtil.format((float) explode.getDamage()), TooltipUtil.format(explode.getRadius()))));
         List<Component> traits = new ArrayList<>();
         if (explode.isDestroyBlocks()) {
             traits.add(Component.translatable("tooltip.lrtactical.throwable.explode.destroy_blocks"));
@@ -38,9 +41,10 @@ public class ExplodeThrowableData extends ThrowableData {
         if (!traits.isEmpty()) {
             MutableComponent joined = traits.get(0).copy();
             for (int i = 1; i < traits.size(); i++) {
-                joined.append(Component.literal(", ")).append(traits.get(i));
+                joined.append(", ").append(traits.get(i));
             }
-            lines.add(TooltipLine.normal(Component.translatable("tooltip.lrtactical.throwable.explode.traits", joined)));
+            lines.add(TooltipLine.normal(Component.translatable(
+                    "tooltip.lrtactical.throwable.explode.traits", joined)));
         }
         return lines;
     }
@@ -90,16 +94,16 @@ public class ExplodeThrowableData extends ThrowableData {
             return triggerOnExplode;
         }
 
+        public boolean isRemoteDetonation() {
+            return remoteDetonation;
+        }
+
         public double getScreenShakeTime() {
             return screenShakeTime;
         }
 
         public double getScreenShakeAmplitude() {
             return screenShakeAmplitude;
-        }
-
-        public boolean isRemoteDetonation() {
-            return remoteDetonation;
         }
     }
 }

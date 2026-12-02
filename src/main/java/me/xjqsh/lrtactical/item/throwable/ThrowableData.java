@@ -4,17 +4,24 @@ import com.google.gson.annotations.SerializedName;
 import me.xjqsh.lrtactical.util.TooltipLine;
 import me.xjqsh.lrtactical.util.TooltipUtil;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
 
-// 投掷物属性配置
+/**
+ * 投掷物的配置，由数据包 {@code index/throwable/*.json} 的 {@code data} 段驱动。
+ *
+ * <p>26.2 变更：{@code ResourceLocation} → {@link Identifier}（全仓统一）。
+ * 其余字段与上游逐一对应。
+ *
+ * <p>子类（爆炸雷 / 烟雾弹 / 闪光弹 / 效果云）会在此基础上追加各自的字段。
+ */
 public class ThrowableData {
     @SerializedName("prepare_time")
     private int prepareTime = 10;
-    
+
     @SerializedName("cookable")
     private boolean cookable = false;
 
@@ -25,7 +32,7 @@ public class ThrowableData {
     private int cooldown = 40;
 
     @SerializedName("cooldown_category")
-    private ResourceLocation cooldownCategory = null;
+    private Identifier cooldownCategory = null;
 
     @SerializedName("stack_size")
     private int stackSize = 1;
@@ -49,7 +56,7 @@ public class ThrowableData {
     }
 
     @Nullable
-    public ResourceLocation getCooldownCategory() {
+    public Identifier getCooldownCategory() {
         return cooldownCategory;
     }
 
@@ -69,21 +76,20 @@ public class ThrowableData {
         return cookable;
     }
 
-    /**
-     * 生成投掷物的通用 tooltip 信息行，子类可覆写并追加类型专属信息
-     */
+    /** Common tooltip lines; subtype data appends its own values. */
     public List<TooltipLine> getTooltipLines() {
         List<TooltipLine> lines = new ArrayList<>();
         if (getCooldown() > 0) {
-            lines.add(TooltipLine.normal(Component.translatable("tooltip.lrtactical.throwable.cooldown",
-                    TooltipUtil.formatTicks(getCooldown()))));
+            lines.add(TooltipLine.normal(Component.translatable(
+                    "tooltip.lrtactical.throwable.cooldown", TooltipUtil.formatTicks(getCooldown()))));
         }
         if (isCookable()) {
-            lines.add(TooltipLine.normal(Component.translatable("tooltip.lrtactical.throwable.cookable")));
+            lines.add(TooltipLine.normal(Component.translatable(
+                    "tooltip.lrtactical.throwable.cookable")));
         }
-        // 基础类型没有更具体的子类信息（如烟雾弹），此时生命时长即持续时间
         if (getClass() == ThrowableData.class && getEntityData().getLifeTime() > 0) {
-            lines.add(TooltipLine.normal(Component.translatable("tooltip.lrtactical.throwable.life_time",
+            lines.add(TooltipLine.normal(Component.translatable(
+                    "tooltip.lrtactical.throwable.life_time",
                     TooltipUtil.formatTicks(getEntityData().getLifeTime()))));
         }
         return lines;

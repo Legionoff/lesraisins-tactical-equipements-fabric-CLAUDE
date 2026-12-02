@@ -5,67 +5,84 @@ import com.google.gson.Gson;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
-import com.tacz.guns.GunMod;
-import com.tacz.guns.resource.manager.JsonDataManager;
+import com.google.gson.JsonParser;
+import me.xjqsh.lrtactical.EquipmentMod;
 import me.xjqsh.lrtactical.item.index.ConsumableIndex;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
-import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.Item;
 
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.Map;
 
-public class ConsumableIndexManager extends JsonDataManager<ConsumableIndex> {
-    public ConsumableIndexManager(Gson pGson) {
-        super(null, pGson, "index/consumable", "ConsumableIndex");
-    }
+/** 扫描并解析 {@code data/<ns>/index/consumable/*.json}。 */
+public class ConsumableIndexManager extends com.tacz.guns.resource.manager.JsonDataManager<ConsumableIndex> {
+    private Map<Identifier, String> networkCache = Collections.emptyMap();
 
-    private Map<ResourceLocation, String> networkCache = new HashMap<>();
+    public ConsumableIndexManager(Gson gson) {
+        super(null, gson, "index/consumable", "LrConsumableIndex");
+    }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> pObject, ResourceManager pResourceManager, ProfilerFiller pProfiler) {
-        dataMap.clear();
-        ImmutableMap.Builder<ResourceLocation, String> builder = ImmutableMap.builder();
-        for (Map.Entry<ResourceLocation, JsonElement> entry : pObject.entrySet()) {
-            ResourceLocation id = entry.getKey();
+    protected void apply(Map<Identifier, JsonElement> object, ResourceManager resourceManager, ProfilerFiller profiler) {
+        this.getAllData().clear();
+        ImmutableMap.Builder<Identifier, String> rawBuilder = ImmutableMap.builder();
+        for (Map.Entry<Identifier, JsonElement> entry : object.entrySet()) {
+            Identifier id = entry.getKey();
             JsonElement element = entry.getValue();
             if (!element.isJsonObject()) {
-                GunMod.LOGGER.error(getMarker(), "Failed to load index file {}: Expected object, got {} ", id, element);
+                EquipmentMod.LOGGER.error("Failed to load consumable index {}: expected object, got {}", id, element);
                 continue;
             }
-            JsonObject pJson = element.getAsJsonObject();
-
             try {
-                ConsumableIndex index = parse(pJson, id);
-                dataMap.put(id, index);
-                builder.put(id, pJson.toString());
+                ConsumableIndex index = parse(element.getAsJsonObject(), id);
+                if (index != null) {
+                    this.getAllData().put(id, index);
+                    rawBuilder.put(id, element.toString());
+                }
             } catch (JsonParseException | IllegalArgumentException e) {
-                GunMod.LOGGER.error(getMarker(), "Failed to load index file {}", id, e);
+                EquipmentMod.LOGGER.error("Failed to load consumable index {}", id, e);
             }
         }
-
-        this.networkCache = builder.build();
+        this.networkCache = rawBuilder.build();
+        EquipmentMod.LOGGER.info("Loaded {} consumable index(es)", this.getAllData().size());
     }
 
-    public Map<ResourceLocation, String> getCache() {
-        return networkCache;
-    }
+    public Map<Identifier, String> getNetworkCache() { return networkCache; }
 
-    public static ConsumableIndex parse(JsonObject pJson, ResourceLocation id) throws JsonParseException {
-        String name = GsonHelper.getAsString(pJson, "name", "unknown.lrtactical.name");
-        String tooltip = GsonHelper.getAsString(pJson, "tooltip", null);
-        int sort = GsonHelper.getAsInt(pJson, "sort", 0);
-
-        String baseItem = GsonHelper.getAsString(pJson, "base_item", "lrtactical:consumable");
-        var item = BuiltInRegistries.ITEM.get(ResourceLocation.parse(baseItem));
-        if (item == null) {
-            throw new JsonParseException("Unknown item id \"" + baseItem + "\"");
+    public void fromNetwork(Map<Identifier, String> raw) {
+        this.getAllData().clear();
+        for (Map.Entry<Identifier, String> entry : raw.entrySet()) {
+            Identifier id = entry.getKey();
+            try {
+                JsonObject json = JsonParser.parseString(entry.getValue()).getAsJsonObject();
+                ConsumableIndex index = parse(json, id);
+                if (index != null) {
+                    this.getAllData().put(id, index);
+                }
+            } catch (JsonParseException | IllegalStateException | IllegalArgumentException e) {
+                EquipmentMod.LOGGER.error("Failed to parse consumable index {} from network", id, e);
+            }
         }
+        EquipmentMod.LOGGER.info("Received {} consumable index(es) from server", this.getAllData().size());
+    }
 
-        JsonObject data = GsonHelper.getAsJsonObject(pJson, "data");
-
-        return ConsumableIndex.deserialize(data, name, tooltip, id, item, sort);
+    public static ConsumableIndex parse(JsonObject json, Identifier id) throws JsonParseException {
+        String name = GsonHelper.getAsString(json, "name", "unknown.lrtactical.name");
+        String tooltip = GsonHelper.getAsString(json, "tooltip", null);
+        String baseItemName = GsonHelper.getAsString(json, "base_item", "lrtactical:consumable");
+        Identifier baseItemId = Identifier.tryParse(baseItemName);
+        if (baseItemId == null) {
+            throw new JsonParseException("Malformed base_item id \"" + baseItemName + "\"");
+        }
+        Item item = BuiltInRegistries.ITEM.getValue(baseItemId);
+        if (item == null) {
+            throw new JsonParseException("Unknown base_item \"" + baseItemName + "\"");
+        }
+        JsonObject data = GsonHelper.getAsJsonObject(json, "data");
+        return ConsumableIndex.deserialize(data, name, tooltip, id, item);
     }
 }

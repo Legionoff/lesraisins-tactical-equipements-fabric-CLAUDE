@@ -1,75 +1,54 @@
 package kr.shihyeon.mods.lrtactical;
 
-import kr.shihyeon.mods.lrtactical.event.ClientEventBridge;
-import kr.shihyeon.mods.lrtactical.event.ClientReloadListeners;
-import kr.shihyeon.mods.lrtactical.neoforged.bus.api.IEventBus;
-import kr.shihyeon.mods.lrtactical.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import kr.shihyeon.mods.lrtactical.neoforged.neoforge.client.event.EntityRenderersEvent;
-import kr.shihyeon.mods.lrtactical.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent;
-import kr.shihyeon.mods.lrtactical.neoforged.neoforge.client.event.RegisterClientTooltipComponentFactoriesEvent;
-import kr.shihyeon.mods.lrtactical.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
-import kr.shihyeon.mods.lrtactical.neoforged.neoforge.client.event.RegisterItemDecorationsEvent;
-import kr.shihyeon.mods.lrtactical.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import kr.shihyeon.mods.lrtactical.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
-import kr.shihyeon.mods.lrtactical.neoforged.neoforge.client.extensions.common.ClientItemExtensions;
-import kr.shihyeon.mods.lrtactical.neoforged.neoforge.client.extensions.common.IClientItemExtensions;
-import kr.shihyeon.mods.lrtactical.neoforged.neoforge.network.registration.PayloadRegistrar;
+import cn.sh1rocu.tacz.api.event.InputEvent;
+import cn.sh1rocu.simplebedrockmodel.api.event.RenderTickEvent;
+import me.xjqsh.lrtactical.client.audio.DeafenState;
+import me.xjqsh.lrtactical.client.event.LrTickAnimationEvent;
+import me.xjqsh.lrtactical.client.init.ModEntitiesRender;
+import me.xjqsh.lrtactical.client.input.MeleeAttackKeys;
+import me.xjqsh.lrtactical.client.input.StuckUseRecovery;
+import me.xjqsh.lrtactical.client.input.UsePressGate;
+import me.xjqsh.lrtactical.client.tooltip.ClientConsumableTooltip;
+import me.xjqsh.lrtactical.client.tooltip.ClientMeleeTooltip;
+import me.xjqsh.lrtactical.client.tooltip.ClientThrowableTooltip;
+import me.xjqsh.lrtactical.init.ModCapabilities;
+import me.xjqsh.lrtactical.inventory.tooltip.ConsumableTooltip;
+import me.xjqsh.lrtactical.inventory.tooltip.MeleeTooltip;
+import me.xjqsh.lrtactical.inventory.tooltip.ThrowableTooltip;
+import me.xjqsh.lrtactical.network.LrNetworkHandler;
 import net.fabricmc.api.ClientModInitializer;
-import net.fabricmc.api.EnvType;
-import net.fabricmc.api.Environment;
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
-import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
-import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.world.item.Item;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.ClientTooltipComponentCallback;
 
-@Environment(EnvType.CLIENT)
+/** Client entrypoint: everything TaCZFabricClient used to call into the bundled LR code. */
 public class LrTacticalFabricClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
-        IEventBus modBus = LrTacticalFabric.getModBus();
+        // Must run before client item JSONs are decoded (lrtactical:dynamic_item / has_custom_display).
+        ModEntitiesRender.registerItemModels();
+        ModEntitiesRender.registerEntityRenderers();
+        ModEntitiesRender.registerParticles();
+        ModEntitiesRender.registerHudOverlays();
+        // Must be registered through the same ResourceManagerHelper after TaCZ's own loaders;
+        // the "tacz" dependency in fabric.mod.json guarantees that entrypoint order.
+        ModEntitiesRender.registerReloadListeners();
+        LrNetworkHandler.registerS2CPackets();
 
-        registerItemRenderers();
-        PayloadRegistrar.clientReceivers().forEach(LrTacticalFabricClient::registerReceiver);
+        ClientTooltipComponentCallback.EVENT.register(tooltip -> {
+            if (tooltip instanceof ThrowableTooltip t) return new ClientThrowableTooltip(t);
+            if (tooltip instanceof MeleeTooltip t) return new ClientMeleeTooltip(t);
+            if (tooltip instanceof ConsumableTooltip t) return new ClientConsumableTooltip(t);
+            return null;
+        });
 
-        modBus.post(new RegisterKeyMappingsEvent());
-        modBus.post(new EntityRenderersEvent.RegisterRenderers());
-        modBus.post(new RegisterParticleProvidersEvent());
-        modBus.post(new RegisterItemDecorationsEvent());
-        modBus.post(new RegisterClientTooltipComponentFactoriesEvent());
-        modBus.post(new RegisterGuiLayersEvent());
-        ClientReloadListeners.register(modBus.post(new RegisterClientReloadListenersEvent()).getListeners());
-        modBus.post(new FMLClientSetupEvent());
+        InputEvent.MouseButton.Post.EVENT.register(MeleeAttackKeys::onMousePress);
 
-        ClientEventBridge.register();
-    }
-
-    /**
-     * NeoForge renders items through IClientItemExtensions#getCustomRenderer. TACZ looks renderers up in
-     * Fabric's registry and checks their type, so the renderer itself is registered when it can be.
-     */
-    private static void registerItemRenderers() {
-        for (Item item : BuiltInRegistries.ITEM) {
-            if (!LrTacticalFabric.MOD_ID.equals(BuiltInRegistries.ITEM.getKey(item).getNamespace())) {
-                continue;
-            }
-            ClientItemExtensions.init(item);
-            if (!ClientItemExtensions.has(item)) {
-                continue;
-            }
-            IClientItemExtensions extensions = IClientItemExtensions.of(item);
-            BlockEntityWithoutLevelRenderer renderer = extensions.getCustomRenderer();
-            if (renderer instanceof BuiltinItemRendererRegistry.DynamicItemRenderer dynamic) {
-                BuiltinItemRendererRegistry.INSTANCE.register(item, dynamic);
-            } else {
-                BuiltinItemRendererRegistry.INSTANCE.register(item, renderer::renderByItem);
-            }
-        }
-    }
-
-    private static <T extends CustomPacketPayload> void registerReceiver(PayloadRegistrar.ClientReceiver<T> receiver) {
-        ClientPlayNetworking.registerGlobalReceiver(receiver.type(),
-                (payload, context) -> receiver.handle(payload, context::player));
+        ClientTickEvents.END_CLIENT_TICK.register(DeafenState::tick);
+        ClientTickEvents.START_CLIENT_TICK.register(client -> ModCapabilities.onClientPlayerTick(client.player));
+        ClientTickEvents.START_CLIENT_TICK.register(LrTickAnimationEvent::tickAnimation);
+        ClientTickEvents.END_CLIENT_TICK.register(LrTickAnimationEvent::tickAnimation);
+        RenderTickEvent.EVENT.register(LrTickAnimationEvent::tickAnimation);
+        ClientTickEvents.END_CLIENT_TICK.register(UsePressGate::onClientTick);
+        ClientTickEvents.END_CLIENT_TICK.register(StuckUseRecovery::onClientTick);
     }
 }

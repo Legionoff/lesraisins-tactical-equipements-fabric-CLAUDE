@@ -2,21 +2,15 @@
   "type": "tacz:gun_smith_table_crafting",
   "materials": [
     {
-      "item": {
-        "tag": "c:ingots/iron"
-      },
+      "item": "#c:ingots/iron",
       "count": 3
     },
     {
-      "item": {
-        "tag": "c:gunpowders"
-      },
+      "item": "#c:gunpowders",
       "count": 6
     },
     {
-      "item": {
-        "item": "minecraft:tripwire_hook"
-      },
+      "item": "minecraft:tripwire_hook",
       "count": 2
     }
   ],
@@ -24,12 +18,10 @@
     "type": "custom",
     "group": "lrtactical:throwable",
     "item": {
+      "item": "lrtactical:throwable",
       "count": 3,
-      "id": "lrtactical:throwable",
-      "components": {
-        "minecraft:custom_data": {
-          "ThrowableId": "lrtactical:rgn"
-        }
+      "nbt": {
+        "ThrowableId": "lrtactical:rgn"
       }
     }
   }

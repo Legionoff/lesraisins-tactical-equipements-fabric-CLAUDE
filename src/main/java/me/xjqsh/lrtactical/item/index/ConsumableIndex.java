@@ -5,10 +5,8 @@ import me.xjqsh.lrtactical.api.index.ICustomItemIndex;
 import me.xjqsh.lrtactical.api.item.IConsumable;
 import me.xjqsh.lrtactical.item.consumable.ConsumableData;
 import me.xjqsh.lrtactical.resource.CommonAssetsManager;
-import me.xjqsh.lrtactical.item.CustomItemComponents;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import net.minecraft.world.food.FoodProperties;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.Nullable;
@@ -16,60 +14,31 @@ import org.jetbrains.annotations.Nullable;
 public class ConsumableIndex implements ICustomItemIndex {
     private final Item baseItem;
     private final ConsumableData data;
-    private final ResourceLocation id;
+    private final Identifier id;
     private final String name;
-    private final String tooltip;
-    private final int sort;
-    private final FoodProperties foodProperties;
+    private final @Nullable String tooltip;
 
-    private ConsumableIndex(ConsumableData data, String name, String tooltip, ResourceLocation id, Item baseItem, int sort) {
+    private ConsumableIndex(ConsumableData data, String name, @Nullable String tooltip,
+                            Identifier id, Item baseItem) {
         this.baseItem = baseItem;
         this.data = data;
         this.id = id;
         this.name = name;
         this.tooltip = tooltip;
-        this.sort = Mth.clamp(sort, 0, 65536);
-        this.foodProperties = buildFoodProperties(data);
-    }
-
-    private static FoodProperties buildFoodProperties(ConsumableData data) {
-        if (data.getFood() <= 0 && data.getSaturation() <= 0f && data.getEffects().isEmpty()) {
-            return null;
-        }
-        FoodProperties.Builder builder = new FoodProperties.Builder()
-                .nutrition(data.getFood())
-                .saturationModifier(data.getSaturation());
-        for (ConsumableData.EffectData effectData : data.getEffects()) {
-            builder.effect(effectData::createInstance, effectData.getChance());
-        }
-        return builder.build();
     }
 
     @Nullable
-    public static ConsumableIndex deserialize(JsonElement data, String name, String tooltip, ResourceLocation id, Item baseItem) {
-        return deserialize(data, name, tooltip, id, baseItem, 0);
-    }
-
-    @Nullable
-    public static ConsumableIndex deserialize(JsonElement data, String name, String tooltip, ResourceLocation id, Item baseItem, int sort) {
+    public static ConsumableIndex deserialize(JsonElement data, String name, @Nullable String tooltip,
+                                              Identifier id, Item baseItem) {
         ConsumableData consumableData = CommonAssetsManager.GSON.fromJson(data, ConsumableData.class);
         if (consumableData == null) {
             return null;
         }
-        return new ConsumableIndex(consumableData, name, tooltip, id, baseItem, sort);
+        return new ConsumableIndex(consumableData, name, tooltip, id, baseItem);
     }
 
-    public ConsumableData getData() {
-        return data;
-    }
-
-    /**
-     * 获取 tooltip 描述翻译键，可为 null
-     */
-    @Nullable
-    public String getTooltip() {
-        return tooltip;
-    }
+    public ConsumableData getData() { return data; }
+    @Nullable public String getTooltip() { return tooltip; }
 
     @Override
     public ItemStack createItemStack() {
@@ -77,39 +46,29 @@ public class ConsumableIndex implements ICustomItemIndex {
         if (stack.getItem() instanceof IConsumable consumable) {
             consumable.setId(stack, this.getId());
         }
-        CustomItemComponents.apply(stack, getMaxStackSize(), data.getMaxDurability());
+        applyDataComponents(stack, true);
         return stack;
+    }
+
+    public void applyDataComponents(ItemStack stack, boolean freshStack) {
+        int maxStack = Math.clamp(getMaxStackSize(), 1, Item.ABSOLUTE_MAX_STACK_SIZE);
+        if (stack.getMaxStackSize() != maxStack) {
+            stack.set(DataComponents.MAX_STACK_SIZE, maxStack);
+        }
+        if (data.hasDurability()) {
+            stack.set(DataComponents.MAX_DAMAGE, data.getMaxDurability());
+            if (freshStack || stack.get(DataComponents.DAMAGE) == null) {
+                stack.set(DataComponents.DAMAGE, 0);
+            }
+        }
     }
 
     @Override
     public int getMaxStackSize() {
-        if (data.hasDurability()) {
-            return 1;
-        }
-        return data.getStackSize();
+        return data.hasDurability() ? 1 : data.getStackSize();
     }
 
-    @Override
-    public ResourceLocation getId() {
-        return id;
-    }
-
-    @Override
-    public int getSort() {
-        return sort;
-    }
-
-    @Override
-    public Item getBaseItem() {
-        return baseItem;
-    }
-
-    @Override
-    public String getDescriptionId() {
-        return name;
-    }
-
-    public FoodProperties getFoodProperties() {
-        return foodProperties;
-    }
+    @Override public Identifier getId() { return id; }
+    @Override public Item getBaseItem() { return baseItem; }
+    @Override public String getDescriptionId() { return name; }
 }

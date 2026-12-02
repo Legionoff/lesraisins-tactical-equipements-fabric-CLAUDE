@@ -2,27 +2,19 @@
   "type": "tacz:gun_smith_table_crafting",
   "materials": [
     {
-      "item": {
-        "item": "minecraft:nether_wart"
-      },
+      "item": "minecraft:nether_wart",
       "count": 1
     },
     {
-      "item": {
-        "item": "minecraft:blaze_powder"
-      },
+      "item": "minecraft:blaze_powder",
       "count": 2
     },
     {
-      "item": {
-        "item": "minecraft:sugar"
-      },
+      "item": "minecraft:sugar",
       "count": 2
     },
     {
-      "item": {
-        "item": "minecraft:glass_bottle"
-      },
+      "item": "minecraft:glass_bottle",
       "count": 1
     }
   ],
@@ -30,11 +22,10 @@
     "type": "custom",
     "group": "lrtactical:consumable",
     "item": {
-      "id": "lrtactical:consumable",
-      "components": {
-        "minecraft:custom_data": {
-          "ConsumableId": "lrtactical:ibuprofen"
-        }
+      "item": "lrtactical:consumable",
+      "count": 1,
+      "nbt": {
+        "ConsumableId": "lrtactical:ibuprofen"
       }
     }
   }

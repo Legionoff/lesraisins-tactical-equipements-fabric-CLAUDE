@@ -2,22 +2,21 @@ package me.xjqsh.lrtactical.client.resource.display;
 
 import com.google.common.base.Preconditions;
 import com.google.common.collect.Maps;
+import com.google.gson.JsonObject;
 import com.google.gson.annotations.SerializedName;
 import com.tacz.guns.api.client.animation.AnimationController;
 import com.tacz.guns.api.client.animation.Animations;
 import com.tacz.guns.api.client.animation.statemachine.LuaAnimationStateMachine;
 import com.tacz.guns.api.client.animation.statemachine.LuaStateMachineFactory;
-import com.tacz.guns.client.model.BedrockAnimatedModel;
 import com.tacz.guns.client.resource.ClientAssetsManager;
+import com.tacz.guns.client.resource.pojo.display.block.BlockTransformParser;
 import com.tacz.guns.client.resource.pojo.model.BedrockModelPOJO;
 import com.tacz.guns.client.resource.pojo.model.BedrockVersion;
 import me.xjqsh.lrtactical.api.animation.ThrowableAnimationStateContext;
 import me.xjqsh.lrtactical.client.audio.ICustomSoundSupplier;
 import me.xjqsh.lrtactical.client.renderer.model.CustomBedrockModel;
-import me.xjqsh.lrtactical.compat.player_animator.ThirdPersonAnimationConfig;
-import net.minecraft.client.renderer.block.model.ItemTransform;
-import net.minecraft.client.renderer.block.model.ItemTransforms;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.resources.model.cuboid.ItemTransforms;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.joml.Vector3f;
@@ -25,31 +24,44 @@ import org.joml.Vector3f;
 import java.util.Map;
 import java.util.Objects;
 
+/**
+ * 一种投掷物的<b>客户端展示数据</b>。
+ *
+ * <p>结构与 {@link MeleeDisplayInstance} 完全平行，仅动画上下文类型不同
+ * （投掷物需要 using/usingTick 来驱动拔销与蓄力动画）。
+ * 两处 26.2 移植要点（{@code ItemTransforms} 不可反序列化、legacy 版本判断漏 else）
+ * 的详细说明见 {@link MeleeDisplayInstance} 的类注释，此处不重复。
+ *
+ * <h2>模型类型为什么是 {@link CustomBedrockModel} 而不是 {@code BedrockAnimatedModel}</h2>
+ * 上游此处的字段类型写的是 {@code BedrockAnimatedModel}，但实际 {@code new} 的是
+ * {@code CustomBedrockModel}。这带来一个直接后果：
+ * {@code ThrowableEntityRenderer} 想调 {@code setEntityRendering(true)}
+ * （即隐藏 {@code entity_hide} 组）时，必须再做一次 {@code instanceof} 向下转型。
+ * 这里把字段类型收紧为实际类型，转型随之消失，
+ * {@code entity_hide} 的语义也不会因为某处忘了转型而静默失效。
+ */
 public class ThrowableDisplayInstance implements ICustomSoundSupplier {
-    /**
-     * 实体渲染时的额外变换默认值：绕 Z 轴旋转 90 度
-     */
-    public static final ItemTransform DEFAULT_ENTITY_TRANSFORM =
-            new ItemTransform(new Vector3f(0, 0, 90), new Vector3f(-0.3f, 0.15f, 0), new Vector3f(1, 1, 1));
-
-    private ResourceLocation id;
-    private BedrockAnimatedModel model;
+    private Identifier id;
+    private CustomBedrockModel model;
     private LuaAnimationStateMachine<ThrowableAnimationStateContext> stateMachine;
-    private ResourceLocation texture;
-    private ResourceLocation slotTexture;
-    private ItemTransforms transforms;
-    private Vector3f displayOffset;
-    private ItemTransform entityTransform;
-    private Map<String, ResourceLocation> sounds;
-    private ThirdPersonAnimationConfig thirdPersonAnimation;
+    private Identifier texture;
+    @Nullable
+    private Identifier slotTexture;
+    private ItemTransforms transforms = ItemTransforms.NO_TRANSFORMS;
+    /** 官方 0.4.3 {@code display_offset}：物品渲染用的方块单位平移。 */
+    private Vector3f displayOffset = new Vector3f();
+    /** 官方 0.4.3 {@code entity_transform}：手雷<b>飞行实体</b>的姿态，仅投掷物有。 */
+    private DisplayTransform.EntityTransform entityTransform = DisplayTransform.DEFAULT_ENTITY;
+    private Map<String, Identifier> sounds;
 
-    private ThrowableDisplayInstance(){}
+    private ThrowableDisplayInstance() {
+    }
 
-    public ResourceLocation getId() {
+    public Identifier getId() {
         return id;
     }
 
-    public BedrockAnimatedModel getModel() {
+    public CustomBedrockModel getModel() {
         return model;
     }
 
@@ -57,11 +69,12 @@ public class ThrowableDisplayInstance implements ICustomSoundSupplier {
         return stateMachine;
     }
 
-    public ResourceLocation getTexture() {
+    public Identifier getTexture() {
         return texture;
     }
 
-    public ResourceLocation getSlotTexture() {
+    @Nullable
+    public Identifier getSlotTexture() {
         return slotTexture;
     }
 
@@ -69,87 +82,86 @@ public class ThrowableDisplayInstance implements ICustomSoundSupplier {
         return transforms;
     }
 
+    /** 官方 0.4.3 {@code display_offset}；未配置时为零向量。 */
     public Vector3f getDisplayOffset() {
         return displayOffset;
     }
 
-    public ItemTransform getEntityTransform() {
+    /**
+     * 官方 0.4.3 {@code entity_transform}；未配置时为 {@link DisplayTransform#DEFAULT_ENTITY}。
+     * 供 {@code ThrowableEntityRenderer} 摆放飞行中的手雷。
+     */
+    public DisplayTransform.EntityTransform getEntityTransform() {
         return entityTransform;
     }
 
     @Override
-    public Map<String, ResourceLocation> getSounds() {
+    public Map<String, Identifier> getSounds() {
         return sounds;
     }
 
-    @Nullable
-    public ThirdPersonAnimationConfig getThirdPersonAnimation() {
-        return thirdPersonAnimation;
-    }
-
     @NotNull
-    public static ThrowableDisplayInstance create(ThrowableDisplay pojo, ResourceLocation id) throws IllegalArgumentException {
+    public static ThrowableDisplayInstance create(ThrowableDisplay pojo, Identifier id) throws IllegalArgumentException {
         ThrowableDisplayInstance display = new ThrowableDisplayInstance();
         display.id = id;
 
+        Preconditions.checkArgument(pojo != null, "display object is empty");
         Preconditions.checkArgument(pojo.modelLocation != null, "display object missing model field");
-        Preconditions.checkArgument(pojo.stateMachineLocation != null, "display object missing stateMachine field");
+        Preconditions.checkArgument(pojo.stateMachineLocation != null, "display object missing state_machine field");
         Preconditions.checkArgument(pojo.textureLocation != null, "display object missing texture field");
         Preconditions.checkArgument(pojo.animationLocation != null, "display object missing animation field");
 
         BedrockModelPOJO modelPOJO = ClientAssetsManager.INSTANCE.getBedrockModelPOJO(pojo.modelLocation);
         Preconditions.checkArgument(modelPOJO != null, "no corresponding model found for " + pojo.modelLocation);
 
+        // 见 MeleeDisplayInstance 类注释：上游此处漏了 else
         if (BedrockVersion.isLegacyVersion(modelPOJO)) {
             display.model = new CustomBedrockModel(modelPOJO, BedrockVersion.LEGACY);
+        } else {
+            display.model = new CustomBedrockModel(modelPOJO, BedrockVersion.NEW);
         }
-        display.model = new CustomBedrockModel(modelPOJO, BedrockVersion.NEW);
 
         var animation = ClientAssetsManager.INSTANCE.getBedrockAnimations(pojo.animationLocation);
-        Preconditions.checkArgument(animation != null, "no corresponding animation found for " + pojo.modelLocation);
+        Preconditions.checkArgument(animation != null, "no corresponding animation found for " + pojo.animationLocation);
         AnimationController controller = Animations.createControllerFromBedrock(animation, display.model);
 
         var script = ClientAssetsManager.INSTANCE.getScript(pojo.stateMachineLocation);
-        Preconditions.checkArgument(script != null, "no corresponding state machine found for " + pojo.modelLocation);
+        Preconditions.checkArgument(script != null, "no corresponding state machine found for " + pojo.stateMachineLocation);
 
         display.stateMachine = new LuaStateMachineFactory<ThrowableAnimationStateContext>()
                 .setController(controller)
                 .setLuaScripts(script)
                 .build();
-        display.texture = ResourceLocation.fromNamespaceAndPath(pojo.textureLocation.getNamespace(), "textures/" + pojo.textureLocation.getPath() + ".png");
-        if (pojo.slotTextureLocation != null) {
-            display.slotTexture = ResourceLocation.fromNamespaceAndPath(pojo.slotTextureLocation.getNamespace(), "textures/" + pojo.slotTextureLocation.getPath() + ".png");
-        }
 
-        display.transforms = Objects.requireNonNullElse(pojo.transforms, ItemTransforms.NO_TRANSFORMS);
-        display.displayOffset = Objects.requireNonNullElse(pojo.displayOffset, new Vector3f());
-        display.entityTransform = Objects.requireNonNullElse(pojo.entityTransform, DEFAULT_ENTITY_TRANSFORM);
+        display.texture = DisplayPaths.toTexturePath(pojo.textureLocation);
+        display.slotTexture = DisplayPaths.toTexturePath(pojo.slotTextureLocation);
+        display.transforms = BlockTransformParser.parse(pojo.transforms);
+        display.displayOffset = Objects.requireNonNullElseGet(pojo.displayOffset, Vector3f::new);
+        display.entityTransform = DisplayTransform.parseEntityTransform(pojo.entityTransform);
         display.sounds = Objects.requireNonNullElseGet(pojo.sounds, Maps::newHashMap);
-        display.thirdPersonAnimation = pojo.thridPersonAnimation;
 
         return display;
     }
 
     public record ThrowableDisplay(
             @SerializedName("model")
-            ResourceLocation modelLocation,
+            Identifier modelLocation,
             @SerializedName("animation")
-            ResourceLocation animationLocation,
+            Identifier animationLocation,
             @SerializedName("state_machine")
-            ResourceLocation stateMachineLocation,
+            Identifier stateMachineLocation,
             @SerializedName("texture")
-            ResourceLocation textureLocation,
+            Identifier textureLocation,
             @SerializedName("slot_texture")
-            ResourceLocation slotTextureLocation,
+            Identifier slotTextureLocation,
             @SerializedName("transforms")
-            ItemTransforms transforms,
+            JsonObject transforms,
             @SerializedName("display_offset")
             Vector3f displayOffset,
             @SerializedName("entity_transform")
-            ItemTransform entityTransform,
+            JsonObject entityTransform,
             @SerializedName("sounds")
-            Map<String, ResourceLocation> sounds,
-            @SerializedName("thrid_person_animation")
-            ThirdPersonAnimationConfig thridPersonAnimation
-    ) {}
+            Map<String, Identifier> sounds
+    ) {
+    }
 }

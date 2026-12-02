@@ -12,6 +12,15 @@ import org.jetbrains.annotations.NotNull;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * 锥形命中区域 —— 最常用的近战判定（挥砍）。
+ *
+ * <p>语义与本仓库 TACZ 侧 {@code ModernKineticGunItem#doMelee}（枪托击打）一致：
+ * 先用 AABB 粗筛，再按夹角精筛，最后做遮挡检查。
+ * 那份实现已在 26.2 上验证可用，本类的判定逻辑与之同源。
+ *
+ * <p>{@code exclude_self} 默认 true —— 否则挥刀会打到自己。
+ */
 public class ConeFilter implements ITargetFilter {
     @SerializedName("max_range")
     private double maxRange = 2.5d;
@@ -22,13 +31,13 @@ public class ConeFilter implements ITargetFilter {
     @SerializedName("exclude_self")
     private boolean excludeSelf = true;
 
-    public ConeFilter(double maxDistance, double maxAngle) {
-        this.maxRange = maxDistance;
+    public ConeFilter(double maxRange, double maxAngle) {
+        this.maxRange = maxRange;
         this.maxAngle = maxAngle;
     }
 
-    public ConeFilter(double maxDistance, double maxAngle, boolean excludeSelf) {
-        this.maxRange = maxDistance;
+    public ConeFilter(double maxRange, double maxAngle, boolean excludeSelf) {
+        this.maxRange = maxRange;
         this.maxAngle = maxAngle;
         this.excludeSelf = excludeSelf;
     }
@@ -37,17 +46,19 @@ public class ConeFilter implements ITargetFilter {
     public @NotNull List<Entity> filterTargets(LivingEntity attacker, Vec3 origin, Vec3 direction) {
         List<Entity> targets = new ArrayList<>();
         AABB area = attacker.getBoundingBox().inflate(maxRange * 2, maxRange, maxRange * 2);
+        // 配置里写的是「总张角」，判定用半角
         double halfAngle = maxAngle / 2.0;
 
-        for(Entity livingentity : attacker.level().getEntitiesOfClass(Entity.class, area)) {
-            boolean flag = !(livingentity instanceof ArmorStand armorStand) || !armorStand.isMarker();
-            boolean inAngle = VectorUtil.isInAngle(origin, direction, livingentity, halfAngle, maxRange);
-
-            boolean self = this.excludeSelf && livingentity == attacker;
-            boolean see = ITargetFilter.hasLineOfSight(attacker, livingentity);
-
-            if (!self && flag && inAngle && see) {
-                targets.add(livingentity);
+        for (Entity candidate : attacker.level().getEntitiesOfClass(Entity.class, area)) {
+            // marker 盔甲架是纯逻辑标记，不该被打到
+            boolean notMarker = !(candidate instanceof ArmorStand armorStand) || !armorStand.isMarker();
+            boolean self = this.excludeSelf && candidate == attacker;
+            if (self || !notMarker) {
+                continue;
+            }
+            if (VectorUtil.isInAngle(origin, direction, candidate, halfAngle, maxRange)
+                    && ITargetFilter.hasLineOfSight(attacker, candidate)) {
+                targets.add(candidate);
             }
         }
         return targets;

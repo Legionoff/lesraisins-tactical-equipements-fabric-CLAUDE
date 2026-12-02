@@ -1,76 +1,66 @@
 package me.xjqsh.lrtactical.api.item;
 
-import me.xjqsh.lrtactical.api.melee.MeleeAction;
-import me.xjqsh.lrtactical.capability.CustomItemCoolDowns;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import kr.shihyeon.mods.lrtactical.neoforged.neoforge.client.event.InputEvent;
 
 import java.util.Optional;
 
 /**
- * 自定义物品接口，用于使用同一物品id由nbt驱动的具有不同功能的物品
+ * 自定义物品接口 —— 用「同一个物品 id + NBT」承载多种不同内容。
+ *
+ * <p>这是本模组数据驱动的基础：所有手雷共用 {@code lrtactical:throwable} 这一个物品，
+ * 具体是哪一种由 NBT 里的 id 决定。
+ *
+ * <h2>26.2 移植说明</h2>
+ * <ul>
+ *   <li>{@code ResourceLocation} → {@link Identifier}；</li>
+ *   <li>上游的 {@code shouldBlockAttack/Use/PickBlock} 三个方法依赖 NeoForge 的
+ *       {@code InputEvent.InteractionKeyMappingTriggered}，Fabric 无对应事件，
+ *       <b>暂不移植</b>（它们只影响「持该物品时屏蔽左右键默认行为」的手感，
+ *       不影响核心功能）。待客户端输入层移植时再一并处理，
+ *       <b>不</b>先留空方法占位 —— 空实现会让调用方误以为功能已生效。</li>
+ *   <li>{@code getAttackCoolDown(stack, MeleeAction)} 属近战子系统，随该模块一并移植。</li>
+ * </ul>
  */
 public interface ICustomItem {
     /**
-     * 获取物品的自定义id
-     *
-     * @param stack 物品
-     * @return 物品id
+     * 物品的自定义 id（决定它「是什么」）。
      */
-    ResourceLocation getId(ItemStack stack);
+    Identifier getId(ItemStack stack);
 
     /**
-     * 获取物品的自定义效果id
-     * 默认情况下与id相同
-     *
-     * @param stack 物品
-     * @return 物品id
+     * 用于显示（模型/材质）的 id，默认与 {@link #getId} 相同。
+     * 允许内容包让同一种手雷显示成不同外观。
      */
-    default ResourceLocation getDisplayId(ItemStack stack) {
+    default Identifier getDisplayId(ItemStack stack) {
         return getId(stack);
     }
 
-    /**
-     * 设置物品的自定义id
-     *
-     * @param stack 物品
-     * @param id    物品id
-     */
-    void setId(ItemStack stack, ResourceLocation id);
+    void setId(ItemStack stack, Identifier id);
 
+    /**
+     * 两个物品堆是否「同一种东西」—— 按自定义 id 比较，而非按物品类型。
+     */
     boolean isSame(ItemStack stack1, ItemStack stack2);
 
     /**
-     * 获取物品的冷却id，用于自定义cd<br/>
-     * 冷却的具体限制需要自行在Item中实现<br/>
-     * 参见{@link CustomItemCoolDowns}
+     * 冷却分组 id。多种手雷可共享一个冷却，避免「换一种手雷就能立刻再扔」。
      *
-     * @param stack 物品
-     * @return 物品冷却id
+     * @see me.xjqsh.lrtactical.capability.CustomItemCoolDowns
      */
-    default Optional<ResourceLocation> getCoolDownId(ItemStack stack) {
+    default Optional<Identifier> getCoolDownId(ItemStack stack) {
         return Optional.empty();
     }
 
     /**
-     * 获取物品的最大使用时间<br/>
-     * 使用时间的具体限制需要自行在Item中实现<br/>
-     * 用于overlay渲染使用进度
-     *
-     * @param stack 物品
-     * @return 最大使用时间，单位tick
+     * 最大使用时长（tick），用于 HUD 上的使用进度条。
      */
     default int getMaxUsingTick(ItemStack stack) {
         return 0;
     }
 
     /**
-     * 获取物品的切入时间<br/>
-     * 切入时物品应无法攻击或使用
-     *
-     * @param stack 物品
-     * @return 最大使用时间，单位tick
+     * 切入（举起）时间，此期间不可攻击或使用。
      */
     default int getDrawTime(ItemStack stack) {
         return 0;
@@ -78,41 +68,6 @@ public interface ICustomItem {
 
     default int getPutAwayTime(ItemStack stack) {
         return 0;
-    }
-
-    default int getAttackCoolDown(ItemStack stack, MeleeAction action) {
-        return this.getAttackCoolDown(stack, action, 0);
-    }
-
-    default int getAttackCoolDown(ItemStack stack, MeleeAction action, int cnt) {
-        return 20;
-    }
-
-    /**
-     * 是否阻止攻击事件<br/>
-     * 参见{@link InputEvent.InteractionKeyMappingTriggered}
-     * @return 是否阻止点击事件
-     */
-    default boolean shouldBlockAttack() {
-        return false;
-    }
-
-    /**
-     * 是否阻止使用事件<br/>
-     * 参见{@link InputEvent.InteractionKeyMappingTriggered}
-     * @return 是否阻止点击事件
-     */
-    default boolean shouldBlockUse() {
-        return false;
-    }
-
-    /**
-     * 是否阻止选取方块事件<br/>
-     * 参见{@link InputEvent.InteractionKeyMappingTriggered}
-     * @return 是否阻止点击事件
-     */
-    default boolean shouldBlockPickBlock() {
-        return false;
     }
 
     default boolean blockOffhandRendering(ItemStack stack) {

@@ -1,24 +1,10 @@
-<p align="center">
-    <img width="300" src="https://s2.loli.net/2024/04/30/NJrstR1QzpoLyIT.png" alt="title">
-</p>
-<hr>
-<p align="center">LesRaisins Tactical Equipements</p>
+# LesRaisins Tactical Equipments — Fabric 26.3 (unofficial port of LRTactical 0.4.4)
 
+Branch `fabric/26.3`. Requires Fabric Loader 0.19.5+, Fabric API 0.160.7+26.3, Java 25 and
+[TaCZ Refabricated Unofficial 26.3](https://github.com/q14433686-arch/TaCZ_Refabricated_Unofficial).
 
-A addon for [Timeless and Classics Guns Zero](https://github.com/MCModderAnchor/TACZ) that add throwables
-and more support for gun packs.
+The 26.3 TaCZ build bundles a stripped-down copy of LRTactical (`provides: lrtactical`).
+This mod replaces it, so TaCZ must be built without that bundled copy (see `tacz-patch/`).
 
-## Authors
-
-- Programmer: `xjqsh`
-- Artist: `LeComte`
-
-## Credits
-- Special thanks to MrCrayfish, who provided me with a lot of valuable experience and references in my mod making process.
-    - deafened/blind effect implementation in this mod reference from MrCrayfish's Gun Mod
-- Other players who have helped me in any ways, and you
-
-## License
-
-- Code: [GNU GPL 3.0](https://www.gnu.org/licenses/gpl-3.0.txt)
-- Art Assets: All Rights Reserved
+The jar is built by GitHub Actions (`.github/workflows/build.yml`); download it from the run's artifacts.
+The original 1.21.1 sources live on the previous branch.

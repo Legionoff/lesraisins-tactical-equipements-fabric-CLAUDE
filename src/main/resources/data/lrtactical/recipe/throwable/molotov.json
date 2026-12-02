@@ -2,21 +2,15 @@
   "type": "tacz:gun_smith_table_crafting",
   "materials": [
     {
-      "item": {
-        "tag": "c:ingots/iron"
-      },
+      "item": "#c:ingots/iron",
       "count": 2
     },
     {
-      "item": {
-        "item": "minecraft:blaze_powder"
-      },
+      "item": "minecraft:blaze_powder",
       "count": 3
     },
     {
-      "item": {
-        "item": "minecraft:dragon_breath"
-      },
+      "item": "minecraft:dragon_breath",
       "count": 1
     }
   ],
@@ -24,12 +18,10 @@
     "type": "custom",
     "group": "lrtactical:throwable",
     "item": {
+      "item": "lrtactical:throwable",
       "count": 3,
-      "id": "lrtactical:throwable",
-      "components": {
-        "minecraft:custom_data": {
-          "ThrowableId": "lrtactical:molotov"
-        }
+      "nbt": {
+        "ThrowableId": "lrtactical:molotov"
       }
     }
   }

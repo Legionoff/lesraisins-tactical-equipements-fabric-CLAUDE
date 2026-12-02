@@ -4,12 +4,20 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
-public class VectorUtil {
+/**
+ * 向量小工具 —— 近战索敌用。
+ *
+ * <p>与上游逐行一致；所用 API（{@link Vec3}/{@link AABB}）在 26.2 均无变化
+ * （已对字节码核实 {@code normalize/dot/subtract/add/length}）。
+ */
+public final class VectorUtil {
+    private VectorUtil() {
+    }
 
     /**
-     * 计算点到某AABB的最短路径
-     * @param point 起点
-     * @param box AABB
+     * 点到 AABB 的最短路径向量。
+     *
+     * <p>点在盒内时三个分量都为 0（返回零向量），调用方据此判定「距离为 0」。
      */
     public static Vec3 distanceVector(Vec3 point, AABB box) {
         double dx = 0;
@@ -33,26 +41,31 @@ public class VectorUtil {
         return new Vec3(dx, dy, dz);
     }
 
-    /**
-     * 计算两个向量之间的夹角
-     */
+    /** 两向量夹角（度）。 */
     public static double angleBetween(Vec3 v1, Vec3 v2) {
         return Math.toDegrees(Math.acos(v1.normalize().dot(v2.normalize())));
     }
 
+    /**
+     * 目标是否落在以 {@code origin} 为顶点、{@code view} 为轴的锥形范围内。
+     *
+     * <p>判定「最短路方向」或「实体中心方向」<b>任一</b>落在夹角内即算命中 ——
+     * 与上游一致：只按中心判会让贴脸的大体型怪打不中。
+     */
     public static boolean isInAngle(Vec3 origin, Vec3 view, Entity target, double maxAngle, double maxDistance) {
         Vec3 positionVector = target.position().add(0, target.getBbHeight() / 2F, 0).subtract(origin);
 
         Vec3 distanceVector = distanceVector(origin, target.getBoundingBox());
         double distance = distanceVector.length();
 
-        if (distance == 0) return true;
-
+        // 距离为 0 表示 origin 在目标包围盒内部，直接判命中
+        if (distance == 0) {
+            return true;
+        }
         if (distance > maxDistance) {
             return false;
         }
-
-        // 满足最短路或者实体中心在最大夹角内任一条件即可
-        return angleBetween(view, distanceVector) <= maxAngle || angleBetween(view, positionVector) <= maxAngle;
+        return angleBetween(view, distanceVector) <= maxAngle
+                || angleBetween(view, positionVector) <= maxAngle;
     }
 }

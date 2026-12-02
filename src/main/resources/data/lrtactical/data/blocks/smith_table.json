@@ -1,15 +1,13 @@
 {
-  "filter": "tacz:default",
+  "filter": "lrtactical:default",
   "tabs": [
     {
       "id": "lrtactical:melee",
       "name": "lrtactical.type.melee.name",
       "icon": {
-        "id": "lrtactical:melee",
-        "components": {
-          "minecraft:custom_data": {
-            "MeleeWeaponId": "lrtactical:karambit"
-          }
+        "item": "lrtactical:melee",
+        "nbt": {
+          "MeleeWeaponId": "lrtactical:karambit"
         }
       }
     },
@@ -17,11 +15,9 @@
       "id": "lrtactical:throwable",
       "name": "lrtactical.type.throwable.name",
       "icon": {
-        "id": "lrtactical:throwable",
-        "components": {
-          "minecraft:custom_data": {
-            "ThrowableId": "lrtactical:flash_grenade"
-          }
+        "item": "lrtactical:throwable",
+        "nbt": {
+          "ThrowableId": "lrtactical:flash_grenade"
         }
       }
     },
@@ -29,11 +25,9 @@
       "id": "lrtactical:consumable",
       "name": "lrtactical.type.consumable.name",
       "icon": {
-        "id": "lrtactical:consumable",
-        "components": {
-          "minecraft:custom_data": {
-            "ConsumableId": "lrtactical:blood_pack"
-          }
+        "item": "lrtactical:consumable",
+        "nbt": {
+          "ConsumableId": "lrtactical:blood_pack"
         }
       }
     },
@@ -41,7 +35,7 @@
       "id": "lrtactical:misc",
       "name": "lrtactical.type.misc.name",
       "icon": {
-        "id": "lrtactical:flash_shield"
+        "item": "lrtactical:flash_shield"
       }
     }
   ]

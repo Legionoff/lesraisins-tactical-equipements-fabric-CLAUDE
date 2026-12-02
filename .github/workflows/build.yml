@@ -1,38 +1,57 @@
 name: build
 
+# Builds TaCZ Refabricated Unofficial (26.3 branch) first, drops its jar into libs/,
+# then builds this mod against it. The finished jar is uploaded as an artifact.
 on:
-  - pull_request
-  - push
+  push:
+    branches: ['fabric/26.3']
+  workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v6
+      - uses: actions/checkout@v4
 
-      - name: Validate gradle wrapper
-        uses: gradle/actions/wrapper-validation@v5
-
-      - name: Setup Java 21
-        uses: actions/setup-java@v5
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21
+          java-version: '25'
 
-      - name: Make gradle wrapper executable
-        run: chmod +x ./gradlew
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v5
+      - name: Checkout TaCZ Refabricated Unofficial (26.3)
+        uses: actions/checkout@v4
         with:
-          cache-read-only: false
+          repository: q14433686-arch/TaCZ_Refabricated_Unofficial
+          ref: '26.3'
+          path: tacz-src
+          lfs: true
 
-      - name: Execute Gradle build
-        run: ./gradlew build
+      - name: Build TaCZ jar
+        working-directory: tacz-src
+        run: |
+          chmod +x gradlew
+          ./gradlew jar -x test --no-daemon --stacktrace
+          ls -la build/libs
 
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v7
+      - name: Put TaCZ jar into libs/
+        run: |
+          mkdir -p libs
+          JAR=$(ls tacz-src/build/libs/*.jar | grep -v -E 'sources|dev|javadoc' | head -1)
+          cp "$JAR" libs/tacz-26.3.jar
+
+      - name: Build LRTactical
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon --stacktrace 2>&1 | tee build.log
+
+      - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: lrtactical-fabric-artifacts
-          path: build/mods/*.jar
+          name: lrtactical-jar
+          path: |
+            build/libs/*.jar
+            build.log

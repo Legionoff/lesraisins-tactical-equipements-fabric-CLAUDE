@@ -2,21 +2,15 @@
   "type": "tacz:gun_smith_table_crafting",
   "materials": [
     {
-      "item": {
-        "item": "minecraft:slime_ball"
-      },
+      "item": "minecraft:slime_ball",
       "count": 1
     },
     {
-      "item": {
-        "item": "minecraft:honey_bottle"
-      },
+      "item": "minecraft:honey_bottle",
       "count": 1
     },
     {
-      "item": {
-        "item": "minecraft:sugar"
-      },
+      "item": "minecraft:sugar",
       "count": 1
     }
   ],
@@ -24,11 +18,10 @@
     "type": "custom",
     "group": "lrtactical:consumable",
     "item": {
-      "id": "lrtactical:consumable",
-      "components": {
-        "minecraft:custom_data": {
-          "ConsumableId": "lrtactical:vaseline"
-        }
+      "item": "lrtactical:consumable",
+      "count": 1,
+      "nbt": {
+        "ConsumableId": "lrtactical:vaseline"
       }
     }
   }

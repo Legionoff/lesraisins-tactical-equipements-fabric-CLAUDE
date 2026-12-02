@@ -1,31 +1,19 @@
 package me.xjqsh.lrtactical.api.melee;
 
-public enum AttackResult{
-    HIT(true, false, false),
-    CRIT(true, true, false),
-    KILL(true, false, true),
-    CRIT_KILL(true, true, true),
-    MISS(false, false, false)
+/**
+ * 单次攻击对单个目标的结果。
+ *
+ * <p>用于让调用方区分「打空」与「打中」——
+ * 例如只有真正命中才扣耐久、才播命中音效。
+ */
+public enum AttackResult {
+    /** 未命中（目标不可攻击、被免疫、或伤害被完全挡下）。 */
+    MISS,
+    /** 命中。 */
+    HIT,
     ;
-    final boolean hit;
-    final boolean crit;
-    final boolean kill;
 
-    AttackResult(boolean hit, boolean crit, boolean kill) {
-        this.hit = hit;
-        this.crit = crit;
-        this.kill = kill;
-    }
-
-    public boolean hit() {
-        return hit;
-    }
-
-    public boolean crit() {
-        return crit;
-    }
-
-    public boolean kill() {
-        return kill;
+    public boolean isHit() {
+        return this == HIT;
     }
 }

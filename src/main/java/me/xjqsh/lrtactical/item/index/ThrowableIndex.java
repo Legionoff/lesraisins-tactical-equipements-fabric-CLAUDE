@@ -6,60 +6,55 @@ import me.xjqsh.lrtactical.api.item.IThrowable;
 import me.xjqsh.lrtactical.entity.ThrowableItemEntity;
 import me.xjqsh.lrtactical.item.throwable.ThrowableData;
 import me.xjqsh.lrtactical.item.throwable.ThrowableType;
-import me.xjqsh.lrtactical.item.CustomItemComponents;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
+/**
+ * 一种具体投掷物的索引（如「M67 破片手雷」）。
+ *
+ * <p>由数据包 {@code data/<ns>/index/throwable/<name>.json} 反序列化而来，
+ * 持有该投掷物的类型、配置数据与基础物品，并负责按需创建物品堆与实体。
+ *
+ * <p>26.2 变更：{@code ResourceLocation} → {@link Identifier}，其余与上游一致。
+ */
 public class ThrowableIndex<T extends ThrowableData, E extends ThrowableItemEntity> implements ICustomItemIndex {
     private final ThrowableType<T, E> type;
     private final Item baseItem;
     private final T data;
-    private final ResourceLocation id;
+    private final Identifier id;
     private final String name;
-    private final String tooltip;
-    private final int sort;
+    private final @Nullable String tooltip;
 
     private ThrowableIndex(@NotNull ThrowableType<T, E> type, T data,
-                          String name, String tooltip, ResourceLocation id, Item baseItem, int sort) {
+                           String name, @Nullable String tooltip, Identifier id, Item baseItem) {
         this.type = type;
         this.data = data;
         this.id = id;
         this.baseItem = baseItem;
         this.name = name;
         this.tooltip = tooltip;
-        this.sort = Mth.clamp(sort, 0, 65536);
     }
 
     @Nullable
     public static <T extends ThrowableData, E extends ThrowableItemEntity> ThrowableIndex<T, E> deserialize(
-            @NotNull ThrowableType<T, E> type, JsonElement data, String name, String tooltip, ResourceLocation id, Item baseItem
-    ) {
-        return deserialize(type, data, name, tooltip, id, baseItem, 0);
-    }
-
-    @Nullable
-    public static <T extends ThrowableData, E extends ThrowableItemEntity> ThrowableIndex<T, E> deserialize(
-            @NotNull ThrowableType<T, E> type, JsonElement data, String name, String tooltip, ResourceLocation id, Item baseItem, int sort
+            @NotNull ThrowableType<T, E> type, JsonElement data, String name,
+            @Nullable String tooltip, Identifier id, Item baseItem
     ) {
         T throwableData = type.serializer().parse(data);
         if (throwableData == null) {
             return null;
         }
-        return new ThrowableIndex<>(type, throwableData, name, tooltip, id, baseItem, sort);
+        return new ThrowableIndex<>(type, throwableData, name, tooltip, id, baseItem);
     }
 
     public T getData() {
         return data;
     }
 
-    /**
-     * 获取 tooltip 描述翻译键，可为 null
-     */
     @Nullable
     public String getTooltip() {
         return tooltip;
@@ -74,6 +69,7 @@ public class ThrowableIndex<T extends ThrowableData, E extends ThrowableItemEnti
         return type;
     }
 
+    @Override
     public String getDescriptionId() {
         return name;
     }
@@ -82,15 +78,12 @@ public class ThrowableIndex<T extends ThrowableData, E extends ThrowableItemEnti
         return type.factory().create(stack, thrower, data);
     }
 
-    public ResourceLocation getId() {
+    @Override
+    public Identifier getId() {
         return id;
     }
 
     @Override
-    public int getSort() {
-        return sort;
-    }
-
     public Item getBaseItem() {
         return baseItem;
     }
@@ -101,7 +94,6 @@ public class ThrowableIndex<T extends ThrowableData, E extends ThrowableItemEnti
         if (stack.getItem() instanceof IThrowable iThrowable) {
             iThrowable.setId(stack, this.getId());
         }
-        CustomItemComponents.apply(stack, getMaxStackSize(), 0);
         return stack;
     }
 }

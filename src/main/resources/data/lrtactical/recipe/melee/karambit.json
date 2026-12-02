@@ -2,21 +2,15 @@
   "type": "tacz:gun_smith_table_crafting",
   "materials": [
     {
-      "item": {
-        "tag": "c:ingots/iron"
-      },
+      "item": "#c:ingots/iron",
       "count": 4
     },
     {
-      "item": {
-        "tag": "c:leather"
-      },
+      "item": "#c:leathers",
       "count": 2
     },
     {
-      "item": {
-        "tag": "c:gems/lapis"
-      },
+      "item": "#c:gems/lapis",
       "count": 2
     }
   ],
@@ -24,11 +18,10 @@
     "type": "custom",
     "group": "lrtactical:melee",
     "item": {
-      "id": "lrtactical:melee",
-      "components": {
-        "minecraft:custom_data": {
-          "MeleeWeaponId": "lrtactical:karambit"
-        }
+      "item": "lrtactical:melee",
+      "count": 1,
+      "nbt": {
+        "MeleeWeaponId": "lrtactical:karambit"
       }
     }
   }

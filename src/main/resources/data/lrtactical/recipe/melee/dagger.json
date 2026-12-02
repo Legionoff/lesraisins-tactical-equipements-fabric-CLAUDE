@@ -2,21 +2,15 @@
   "type": "tacz:gun_smith_table_crafting",
   "materials": [
     {
-      "item": {
-        "tag": "c:ingots/iron"
-      },
+      "item": "#c:ingots/iron",
       "count": 5
     },
     {
-      "item": {
-        "tag": "c:leather"
-      },
+      "item": "#c:leathers",
       "count": 2
     },
     {
-      "item": {
-        "tag": "minecraft:logs"
-      },
+      "item": "#minecraft:logs",
       "count": 1
     }
   ],
@@ -24,11 +18,10 @@
     "type": "custom",
     "group": "lrtactical:melee",
     "item": {
-      "id": "lrtactical:melee",
-      "components": {
-        "minecraft:custom_data": {
-          "MeleeWeaponId": "lrtactical:dagger"
-        }
+      "item": "lrtactical:melee",
+      "count": 1,
+      "nbt": {
+        "MeleeWeaponId": "lrtactical:dagger"
       }
     }
   }

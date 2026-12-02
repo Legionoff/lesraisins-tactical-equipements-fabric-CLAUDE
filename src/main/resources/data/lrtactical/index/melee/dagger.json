@@ -6,8 +6,8 @@
   "base_item": "lrtactical:melee",
   "data": {
     "attributes": {
-      "generic.attack_damage": 6,
-      "minecraft:generic.movement_speed": {
+      "minecraft:attack_damage": 6,
+      "minecraft:movement_speed": {
         "amount": 0.05,
         "operation": "percent"
       }

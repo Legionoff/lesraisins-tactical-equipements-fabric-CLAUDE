@@ -2,27 +2,19 @@
   "type": "tacz:gun_smith_table_crafting",
   "materials": [
     {
-      "item": {
-        "tag": "c:ingots/iron"
-      },
+      "item": "#c:ingots/iron",
       "count": 2
     },
     {
-      "item": {
-        "item": "minecraft:sugar"
-      },
+      "item": "minecraft:sugar",
       "count": 3
     },
     {
-      "item": {
-        "item": "minecraft:flint"
-      },
+      "item": "minecraft:flint",
       "count": 3
     },
     {
-      "item": {
-        "tag": "c:gems/quartz"
-      },
+      "item": "#c:gems/quartz",
       "count": 2
     }
   ],
@@ -30,12 +22,10 @@
     "type": "custom",
     "group": "lrtactical:throwable",
     "item": {
+      "item": "lrtactical:throwable",
       "count": 2,
-      "id": "lrtactical:throwable",
-      "components": {
-        "minecraft:custom_data": {
-          "ThrowableId": "lrtactical:smoke_grenade"
-        }
+      "nbt": {
+        "ThrowableId": "lrtactical:smoke_grenade"
       }
     }
   }

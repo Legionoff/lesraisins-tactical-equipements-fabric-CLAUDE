@@ -1,66 +1,69 @@
 package me.xjqsh.lrtactical.api.item;
 
 import me.xjqsh.lrtactical.EquipmentMod;
-import me.xjqsh.lrtactical.api.LrTacticalAPI;
 import me.xjqsh.lrtactical.item.index.ConsumableIndex;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.world.item.component.CustomData;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.CustomData;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Objects;
 import java.util.Optional;
 
+/** 数据驱动消耗品。 */
 public interface IConsumable extends ICustomItem {
     String ID_TAG = "ConsumableId";
     String OVERRIDE_DISPLAY_ID = "DisplayId";
-    ResourceLocation EMPTY = ResourceLocation.fromNamespaceAndPath(EquipmentMod.MOD_ID, "empty");
+    Identifier EMPTY = Identifier.fromNamespaceAndPath(EquipmentMod.MOD_ID, "empty");
 
+    @Nullable
     static IConsumable of(ItemStack stack) {
-        if (stack.getItem() instanceof IConsumable item) {
-            return item;
-        }
-        return null;
+        return stack.getItem() instanceof IConsumable item ? item : null;
     }
 
     @Override
-    default ResourceLocation getId(ItemStack stack) {
-        CompoundTag nbt = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        if (nbt.contains(ID_TAG, Tag.TAG_STRING)) {
-            ResourceLocation rl = ResourceLocation.tryParse(nbt.getString(ID_TAG));
-            return Objects.requireNonNullElse(rl, EMPTY);
-        }
-        return EMPTY;
+    default Identifier getId(ItemStack stack) {
+        return readId(stack, ID_TAG).orElse(EMPTY);
     }
 
     @Override
-    default ResourceLocation getDisplayId(ItemStack stack) {
-        CompoundTag nbt = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        if (nbt.contains(OVERRIDE_DISPLAY_ID, Tag.TAG_STRING)) {
-            ResourceLocation rl = ResourceLocation.tryParse(nbt.getString(OVERRIDE_DISPLAY_ID));
-            return Objects.requireNonNullElse(rl, EMPTY);
+    default Identifier getDisplayId(ItemStack stack) {
+        return readId(stack, OVERRIDE_DISPLAY_ID).orElseGet(() -> getId(stack));
+    }
+
+    private static Optional<Identifier> readId(ItemStack stack, String key) {
+        CustomData customData = stack.get(DataComponents.CUSTOM_DATA);
+        if (customData == null) {
+            return Optional.empty();
         }
-        return getId(stack);
+        CompoundTag nbt = customData.copyTag();
+        String raw = nbt.getStringOr(key, "");
+        if (raw.isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.ofNullable(Identifier.tryParse(raw));
     }
 
     @Override
-    default void setId(ItemStack stack, ResourceLocation id) {
-        stack.update(DataComponents.CUSTOM_DATA, CustomData.EMPTY, data -> {
-            CompoundTag tag = data.copyTag();
-            tag.putString(ID_TAG, id.toString());
-            return CustomData.of(tag);
-        });
-        stack.getItem().verifyComponentsAfterLoad(stack);
+    default void setId(ItemStack stack, Identifier id) {
+        CustomData.update(DataComponents.CUSTOM_DATA, stack, nbt -> nbt.putString(ID_TAG, id.toString()));
+        applyComponents(stack, true);
+    }
+
+    static void applyComponents(ItemStack stack, boolean freshStack) {
+        me.xjqsh.lrtactical.api.LrTacticalAPI.getConsumableIndex(stack).ifPresent(index ->
+                index.applyDataComponents(stack, freshStack));
     }
 
     @Override
     default boolean isSame(ItemStack i, ItemStack j) {
-        IConsumable c1 = IConsumable.of(i);
-        IConsumable c2 = IConsumable.of(j);
-        if (c1 != null && c2 != null) {
-            return c1.getId(i).equals(c2.getId(j));
+        IConsumable a = IConsumable.of(i);
+        IConsumable b = IConsumable.of(j);
+        if (a != null && b != null) {
+            return Objects.equals(a.getId(i), b.getId(j));
         }
         if (i.isEmpty() || j.isEmpty()) {
             return i.isEmpty() && j.isEmpty();
@@ -69,7 +72,7 @@ public interface IConsumable extends ICustomItem {
     }
 
     @Override
-    default Optional<ResourceLocation> getCoolDownId(ItemStack stack) {
+    default Optional<Identifier> getCoolDownId(ItemStack stack) {
         return getConsumableIndex(stack).map(index -> index.getData().getCooldownCategory());
     }
 
@@ -79,10 +82,6 @@ public interface IConsumable extends ICustomItem {
     }
 
     default Optional<ConsumableIndex> getConsumableIndex(ItemStack stack) {
-        return LrTacticalAPI.getConsumableIndex(stack);
-    }
-
-    default boolean spawnParticleOnBreak(ItemStack stack) {
-        return false;
+        return me.xjqsh.lrtactical.api.LrTacticalAPI.getConsumableIndex(stack);
     }
 }
