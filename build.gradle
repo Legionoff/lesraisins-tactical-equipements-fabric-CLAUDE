@@ -10,6 +10,7 @@ base {
 }
 
 loom {
+    accessWidenerPath = file("src/main/resources/lrtactical.accesswidener")
     mods {
         lrtactical { sourceSet sourceSets.main }
     }
